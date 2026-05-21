@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Insights Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    h1 { font-size: 1.8rem; margin-bottom: 6px; }
+    .subtitle { color: #718096; margin-bottom: 40px; font-size: 0.95rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card h2 { font-size: 1rem; margin-bottom: 4px; }
+    .card p  { font-size: 0.82rem; color: #718096; margin-bottom: 14px; line-height: 1.5; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-green  { background: #1a3a2a; color: #68d391; }
+    .badge-yellow { background: #3a3010; color: #f6e05e; }
+    .badge-red    { background: #3a1010; color: #fc8181; }
+    .badge-blue   { background: #10213a; color: #63b3ed; }
+    .badge-purple { background: #2a1040; color: #b794f4; }
+
+    button {
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-green  { background: #276749; color: #fff; }
+    .btn-yellow { background: #975a16; color: #fff; }
+    .btn-red    { background: #9b2c2c; color: #fff; }
+    .btn-blue   { background: #2b6cb0; color: #fff; }
+    .btn-purple { background: #553c9a; color: #fff; }
+
+    .result {
+      margin-top: 12px;
+      background: #0d1117;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.78rem;
+      font-family: "SF Mono", "Fira Code", monospace;
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 48px;
+      color: #a0aec0;
+      display: none;
+    }
+    .result.visible { display: block; }
+    .result.error   { border-color: #9b2c2c; color: #fc8181; }
+    .result.success { border-color: #276749; color: #68d391; }
+
+    .delay-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .delay-row input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #2d3748;
+      background: #0d1117;
+      color: #e2e8f0;
+      font-size: 0.88rem;
+    }
+
+    .event-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .event-row input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #2d3748;
+      background: #0d1117;
+      color: #e2e8f0;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Azure App Insights Demo</h1>
+  <p class="subtitle">Each action sends telemetry to Application Insights</p>
+
+  <div class="grid">
+
+    <!-- Normal request -->
+    <div class="card">
+      <span class="badge badge-green">Request Tracking</span>
+      <h2>Fetch Data</h2>
+      <p>Normal GET request. Auto-tracked in the <strong>Performance</strong> blade as a server request.</p>
+      <button class="btn-green" onclick="call('GET', '/api/data', 'res-data')">GET /api/data</button>
+      <div class="result" id="res-data"></div>
+    </div>
+
+    <!-- Slow endpoint -->
+    <div class="card">
+      <span class="badge badge-yellow">Performance Monitoring</span>
+      <h2>Slow Endpoint</h2>
+      <p>Simulates a slow response. Appears in the <strong>Performance</strong> blade with high latency.</p>
+      <div class="delay-row">
+        <input id="delay-ms" type="number" value="3000" min="100" max="10000" placeholder="Delay (ms)" />
+      </div>
+      <button class="btn-yellow" onclick="callSlow()">GET /api/slow</button>
+      <div class="result" id="res-slow"></div>
+    </div>
+
+    <!-- Error -->
+    <div class="card">
+      <span class="badge badge-red">Exception Tracking</span>
+      <h2>Trigger Error</h2>
+      <p>Throws a server-side exception. Shows up in the <strong>Failures</strong> blade with full stack trace.</p>
+      <button class="btn-red" onclick="call('GET', '/api/error', 'res-error')">GET /api/error</button>
+      <div class="result" id="res-error"></div>
+    </div>
+
+    <!-- External dependency -->
+    <div class="card">
+      <span class="badge badge-blue">Dependency Tracking</span>
+      <h2>External API Call</h2>
+      <p>Makes an outbound HTTP call to a public joke API. Tracked automatically as a <strong>dependency</strong>.</p>
+      <button class="btn-blue" onclick="call('GET', '/api/external', 'res-external')">GET /api/external</button>
+      <div class="result" id="res-external"></div>
+    </div>
+
+    <!-- Custom event -->
+    <div class="card">
+      <span class="badge badge-purple">Custom Events</span>
+      <h2>Track Custom Event</h2>
+      <p>Posts a named event with custom properties. Visible in <strong>Logs → customEvents</strong> table.</p>
+      <div class="event-row">
+        <input id="event-name" type="text" value="ButtonClicked" placeholder="Event name" />
+      </div>
+      <button class="btn-purple" onclick="trackEvent()">POST /api/event</button>
+      <div class="result" id="res-event"></div>
+    </div>
+
+  </div>
+
+  <script>
+    async function call(method, path, resultId, body) {
+      const el = document.getElementById(resultId);
+      el.className = "result visible";
+      el.textContent = "Loading…";
+
+      try {
+        const res = await fetch(path, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const json = await res.json();
+        el.className = `result visible ${res.ok ? "success" : "error"}`;
+        el.textContent = JSON.stringify(json, null, 2);
+      } catch (e) {
+        el.className = "result visible error";
+        el.textContent = "Network error: " + e.message;
+      }
+    }
+
+    function callSlow() {
+      const ms = document.getElementById("delay-ms").value || 3000;
+      call("GET", `/api/slow?ms=${ms}`, "res-slow");
+    }
+
+    function trackEvent() {
+      const name = document.getElementById("event-name").value || "ButtonClicked";
+      call("POST", "/api/event", "res-event", { name, properties: { page: "index", source: "demo-ui" } });
+    }
+  </script>
+
+</body>
+</html>
